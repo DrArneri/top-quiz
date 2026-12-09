@@ -1,29 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Titan+One&family=Poppins:wght@400;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 222 47% 11%;
-    --foreground: 36 100% 70%;
-    --card: 222 47% 15%;
-    --card-foreground: 36 100% 70%;
-    --popover: 222 47% 15%;
-    --popover-foreground: 36 100% 70%;
-    --primary: 36 100% 70%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 222 47% 20%;
-    --secondary-foreground: 36 100% 70%;
-    --muted: 222 47% 20%;
-    --muted-foreground: 36 50% 60%;
-    --accent: 36 100% 70%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 222 47% 20%;
-    --input: 222 47% 20%;
-    --ring: 36 100% 70%;
-    --radius: 1rem;
+    /* Gartic Phone inspired colors - bright, playful, high contrast */
+    --background: 220 40% 96%;
+    --foreground: 220 15% 20%;
+
+    --primary: 280 85% 60%; /* vibrant purple */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 45 100% 55%; /* bright yellow */
+    --secondary-foreground: 220 15% 20%;
+
+    --accent: 160 85% 50%; /* teal/cyan */
+    --accent-foreground: 0 0% 100%;
+
+    --success: 140 70% 50%; /* green */
+    --warning: 30 100% 60%; /* orange */
+    --danger: 350 85% 60%; /* red/pink */
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 15% 20%;
+
+    --border: 220 15% 85%;
+    --ring: 280 85% 60%;
+    --radius: 1.5rem;
+
+    --shadow-color: 280 50% 70%;
   }
 }
 
@@ -31,11 +38,86 @@
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Poppins', system-ui, sans-serif;
+    overflow-x: hidden;
   }
+
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Unbounded', system-ui, sans-serif;
+    font-family: 'Titan One', cursive;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  /* Gartic-style button effects */
+  .btn-bounce {
+    transition: transform 0.1s ease;
+  }
+
+  .btn-bounce:hover {
+    transform: scale(1.05) rotate(-1deg);
+  }
+
+  .btn-bounce:active {
+    transform: scale(0.95);
+  }
+
+  /* Playful shadows */
+  .shadow-gartic {
+    box-shadow:
+      0 4px 0 0 hsl(var(--shadow-color)),
+      0 8px 20px -4px rgba(0, 0, 0, 0.15);
+  }
+
+  .shadow-gartic-lg {
+    box-shadow:
+      0 6px 0 0 hsl(var(--shadow-color)),
+      0 12px 24px -6px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Gartic wavy underlines */
+  .wavy-underline {
+    text-decoration: none;
+    background-image: repeating-linear-gradient(
+      90deg,
+      hsl(var(--primary)),
+      hsl(var(--primary)) 4px,
+      transparent 4px,
+      transparent 8px
+    );
+    background-size: 8px 3px;
+    background-repeat: repeat-x;
+    background-position: 0 100%;
+    padding-bottom: 4px;
+  }
+
+  /* Animated gradient backgrounds */
+  @keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  .bg-gradient-animated {
+    background: linear-gradient(
+      135deg,
+      hsl(var(--primary)),
+      hsl(var(--accent)),
+      hsl(var(--secondary))
+    );
+    background-size: 200% 200%;
+    animation: gradientShift 8s ease infinite;
+  }
+
+  /* Wiggle animation for fun elements */
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(2deg); }
+    75% { transform: rotate(-2deg); }
+  }
+
+  .wiggle {
+    animation: wiggle 0.5s ease-in-out;
   }
 }

@@ -94,3 +94,93 @@ curl "http://localhost:3000/api/topics/search?q=Россия"
 
 ### Next steps
 - Proceed to P3: Pipeline runner with job tracking and retry mechanism
+
+---
+
+## Phase 3: Pipeline runner, jobs, retry, and Gartic Phone UI (2026-12-09)
+
+### What was done
+
+**Backend - Pipeline Infrastructure:**
+- Created pipeline service with 6-stage architecture:
+  - Stage handlers: fetch → facts → generate → media → validate → save
+  - Checkpoint system: saves progress after each successful stage
+  - Retry mechanism: resumes from last failed stage using checkpoint
+  - Stage status tracking: pending → running → done/failed with timestamps
+- Implemented fetch stage:
+  - Fetches Wikipedia article details (extract, thumbnail, categories, links)
+  - Fetches 7-day pageviews data
+  - Fetches TMDB movie/TV details with credits and images
+  - Creates Source and Material records in database
+  - Handles partial failures with warnings
+- Implemented facts stage:
+  - Structured extraction from Wikipedia (description, years, numbers, categories, links)
+  - Category cleanup using WikipediaClient
+  - TMDB structured facts (external ID, genres, cast)
+  - LLM extraction placeholder (logs warning, uses template fallback)
+  - Saves all facts to database with sourceIds and origin tracking
+- Created Jobs module with REST API:
+  - `POST /api/topics/:id/generate` - create generation job
+  - `GET /api/jobs/:id` - get job status and stage details
+  - `POST /api/jobs/:id/retry` - retry from failed stage
+  - Async pipeline execution (non-blocking)
+- Added `simulateFailure` option for demo:
+  - Can simulate failure at any stage
+  - Demonstrates failure UI and retry mechanism
+
+**Frontend - Gartic Phone Aesthetic:**
+- Installed react-spring for smooth animations
+- Complete UI overhaul with Gartic Phone inspired design:
+  - **Colors**: Vibrant purple primary, bright yellow secondary, teal accent
+  - **Typography**: Titan One for headings (bold, uppercase), Poppins for body
+  - **Shadows**: Playful offset shadows (Gartic-style 3D effect)
+  - **Animations**: Bouncy spring animations using react-spring
+- Home page with animated elements:
+  - Bouncy title with scale + rotate animation
+  - Staggered button trail animations
+  - Gradient animated background
+  - Decorative floating emoji with bounce
+  - Wavy underlines and playful hover effects
+- Added placeholder routes (Editor, Play) with consistent styling
+- CSS utilities: shadow-gartic, btn-bounce, wavy-underline, bg-gradient-animated
+
+### How to verify
+
+**Backend:**
+```bash
+cd server && npm run start:dev
+
+# Create a job with simulated failure
+TOPIC_ID=$(curl -s http://localhost:3000/api/topics | jq -r '.[0].id')
+curl -X POST http://localhost:3000/api/topics/$TOPIC_ID/generate \
+  -H "Content-Type: application/json" \
+  -d '{"simulateFailure": "facts"}'
+
+# Check job status (should show fetch=done, facts=failed)
+curl http://localhost:3000/api/jobs/<job-id> | jq '.stages'
+
+# Retry the job
+curl -X POST http://localhost:3000/api/jobs/<job-id>/retry
+
+# Create successful job without simulation
+curl -X POST http://localhost:3000/api/topics/$TOPIC_ID/generate \
+  -H "Content-Type: application/json" -d '{}'
+```
+
+**Frontend:**
+```bash
+cd client && npm run dev
+# Visit http://localhost:5173
+```
+
+**Verified results:**
+- ✅ Pipeline runs all 6 stages with checkpoint saves
+- ✅ Simulated failure stops at correct stage
+- ✅ Retry resumes from failed stage (fetch stage skipped)
+- ✅ Fetch stage creates sources and materials in database
+- ✅ Facts stage extracts structured data (description, years, categories, links)
+- ✅ Gartic Phone UI: vibrant colors, bouncy animations, playful shadows
+- ✅ react-spring animations: smooth springs, staggered trails
+
+### Next steps
+- Proceed to P4: Quiz generators (all 5 mechanics)

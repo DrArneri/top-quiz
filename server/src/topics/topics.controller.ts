@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Body, Param, Query } from '@nestjs/common';
 import { TopicsService } from './topics.service.js';
+import { JobsService } from '../jobs/jobs.service.js';
 import {
   CreateCustomTopicDtoSchema,
   GetTopicsQueryDtoSchema,
@@ -8,7 +9,10 @@ import {
 
 @Controller('topics')
 export class TopicsController {
-  constructor(private readonly topicsService: TopicsService) {}
+  constructor(
+    private readonly topicsService: TopicsService,
+    private readonly jobsService: JobsService,
+  ) {}
 
   @Post('refresh')
   async refreshTopics() {
@@ -36,5 +40,13 @@ export class TopicsController {
   @Get(':id')
   async getTopicById(@Param('id') id: string) {
     return this.topicsService.getTopicById(id);
+  }
+
+  @Post(':id/generate')
+  async generateQuizzes(@Param('id') id: string, @Body() body: any) {
+    return this.jobsService.createJob(id, {
+      useLlm: body.useLlm || false,
+      simulateFailure: body.simulateFailure,
+    });
   }
 }
