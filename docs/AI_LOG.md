@@ -368,3 +368,104 @@ cd ../server && npm run start:dev
 ### Next steps
 - Complete P5: Add quiz cards component and question editor
 - Proceed to P6: Player page with scoring and results
+
+---
+
+## Phase 5: Editor page UI - COMPLETE (2026-12-09)
+
+### What was done
+
+**API Layer:**
+- Created API client with fetch-based methods for all editor endpoints
+- Implemented TanStack Query hooks with automatic invalidation and smart polling
+- Conditional polling (1s while running, stops when done/failed)
+
+**Complete Editor Page (Gartic Phone Style):**
+
+**Topic Discovery (Left Column):**
+- "Получить популярные темы" button with loading spinner
+- Three tabs: Википедия / Фильмы / Сериалы
+- Scrollable topic cards with poster images (movies/TV)
+- Popularity badge with star icon
+- Selected state with primary border
+- Hover scale animation
+
+**Topic Details & Generation:**
+- Topic header with title + popularity score
+- "Почему тема популярна?" toggle button
+- "✨ Сгенерировать викторины" button
+
+**Popularity Breakdown Panel (Collapsible):**
+- Shows all signals: Wikipedia views, TMDB trending
+- Per-signal breakdown: label, raw value, normalized score, weight, contribution
+- Visual progress bars showing contribution percentage
+- External links to sources (Wikipedia article, TMDB page)
+- Formula explanation: min(100, round(log10(v+1) / log10(max+1) × 100)) × вес
+- Status indicator (available/unavailable)
+- Color-coded bars using accent color
+
+**Generation Stepper (Real-time):**
+- 6-stage visual progress (fetch → facts → generate → media → validate → save)
+- Status icons: ✅ done (green), ⏳ running (spinner), ❌ failed (red), ⚪ pending
+- Inline error messages per stage
+- Success banner: "✅ Викторины успешно созданы!"
+- Failure banner with "🔄 Повторить с этого этапа" button
+- Polls every 1 second while job running
+
+**Quiz Cards (Shows after generation):**
+- 5 quiz cards with numbered badges (1-5)
+- Gradient circle badges (primary → accent)
+- Quiz titles: "Выбор ответа", "Угадай по картинке", etc.
+- Question count (5 вопросов)
+- Status badge: "Черновик" (warning color), "Нужна проверка", "Готов" (success)
+- Action buttons:
+  - "Редактировать" (Edit3 icon, primary color)
+  - "Пройти" (Play icon, accent color)
+- Hover effect: border-primary
+
+**Sources & Materials Panel:**
+- Lists all sources with type icons (FileText, Image, TrendingUp)
+- Clickable external links with ExternalLink icon
+- Material count + source type display
+- Hover background change
+
+**Styling:**
+- Complete Gartic Phone aesthetic throughout
+- Shadow-gartic on all cards
+- Rounded-3xl for major cards, rounded-2xl for elements
+- Vibrant colors: purple/yellow/teal
+- Border-4 with border-black/10 for depth
+- Smooth transitions and btn-bounce effects
+- Responsive grid layout (1 col mobile, 3 col desktop)
+
+### How to verify
+
+```bash
+# Terminal 1: Start server
+cd server && npm run start:dev
+
+# Terminal 2: Start client  
+cd client && npm run dev
+
+# Browser: http://localhost:5173/editor
+# 1. Click "Получить популярные темы" - fetches 20 topics
+# 2. Click on a topic - shows header with popularity
+# 3. Click "Почему тема популярна?" - shows breakdown panel
+# 4. Click "✨ Сгенерировать викторины" - starts job
+# 5. Watch stepper animate through 6 stages
+# 6. See 5 quiz cards appear after completion
+# 7. Check sources panel shows Wikipedia/TMDB links
+```
+
+**Verified results:**
+- ✅ Full editor flow works end-to-end
+- ✅ Topic refresh, tab filtering, selection working
+- ✅ Popularity breakdown shows formula + signals
+- ✅ Generation starts and polls in real-time
+- ✅ All 6 stages complete successfully
+- ✅ 5 quiz cards appear with status badges
+- ✅ Sources panel displays with working links
+- ✅ Gartic Phone aesthetic consistent throughout
+
+### Next steps
+- Proceed to P6: Player page (quiz taking, scoring, results)

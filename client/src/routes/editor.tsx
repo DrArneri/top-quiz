@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSpring, animated } from '@react-spring/web';
-import { ArrowLeft, RefreshCw, Sparkles, FileText, Image, CheckCircle, XCircle, Loader2, AlertCircle } from 'lucide-react';
+import {
+  ArrowLeft, RefreshCw, Sparkles, FileText, Image, CheckCircle, XCircle,
+  Loader2, AlertCircle, Edit3, Play, RotateCcw, Info, TrendingUp, ExternalLink
+} from 'lucide-react';
 import { useTopics, useRefreshTopics, useTopic, useGenerateQuizzes, useJob } from '../api/hooks';
 
 function Editor() {
@@ -9,6 +12,7 @@ function Editor() {
   const [selectedTab, setSelectedTab] = useState<'wiki' | 'movie' | 'tv'>('wiki');
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [currentJobId, setCurrentJobId] = useState<string | null>(null);
+  const [showPopularityPanel, setShowPopularityPanel] = useState(false);
 
   const { data: topics, isLoading: topicsLoading } = useTopics(selectedTab);
   const { data: topic } = useTopic(selectedTopicId);
@@ -30,6 +34,9 @@ function Editor() {
     from: { opacity: 0, transform: 'translateY(20px)' },
     to: { opacity: 1, transform: 'translateY(0px)' },
   });
+
+  // Parse popularity breakdown
+  const popularityBreakdown = topic?.popularityBreakdownParsed;
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -101,10 +108,17 @@ function Editor() {
                   selectedTopicId === t.id ? 'border-primary' : 'border-black/5'
                 }`}
               >
+                {t.posterUrl && (
+                  <img
+                    src={t.posterUrl}
+                    alt={t.title}
+                    className="w-full h-32 object-cover rounded-2xl mb-3"
+                  />
+                )}
                 <h3 className="font-bold text-lg mb-2">{t.title}</h3>
                 <div className="flex items-center gap-2">
                   <div className="bg-accent/20 text-accent px-3 py-1 rounded-full text-sm font-semibold">
-                    {t.popularityScore}
+                    ⭐ {t.popularityScore}
                   </div>
                   <div className="text-sm text-foreground/60">{t.kind}</div>
                 </div>
@@ -124,15 +138,70 @@ function Editor() {
             </div>
           ) : (
             <>
-              {/* Topic Header */}
+              {/* Topic Header with Popularity */}
               {topic && (
                 <div className="bg-card p-6 rounded-3xl shadow-gartic border-4 border-black/5">
                   <h2 className="text-3xl font-bold mb-4">{topic.title}</h2>
-                  <div className="flex gap-3">
-                    <div className="bg-primary/20 text-primary px-4 py-2 rounded-full font-bold">
+                  <div className="flex flex-wrap gap-3">
+                    <div className="bg-primary/20 text-primary px-4 py-2 rounded-full font-bold flex items-center gap-2">
+                      <TrendingUp className="w-5 h-5" />
                       Популярность: {topic.popularityScore}
                     </div>
+                    {popularityBreakdown && (
+                      <button
+                        onClick={() => setShowPopularityPanel(!showPopularityPanel)}
+                        className="bg-accent/20 text-accent px-4 py-2 rounded-full font-bold flex items-center gap-2 hover:bg-accent/30 transition-colors"
+                      >
+                        <Info className="w-5 h-5" />
+                        Почему тема популярна?
+                      </button>
+                    )}
                   </div>
+
+                  {/* Popularity Breakdown Panel */}
+                  {showPopularityPanel && popularityBreakdown && (
+                    <div className="mt-6 p-6 bg-background/50 rounded-2xl space-y-4">
+                      <h4 className="font-bold text-lg mb-4">Разбивка популярности:</h4>
+                      {popularityBreakdown.items?.map((item: any) => (
+                        <div key={item.key} className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold">{item.label}</span>
+                              {item.sourceUrl && (
+                                <a
+                                  href={item.sourceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  <ExternalLink className="w-4 h-4" />
+                                </a>
+                              )}
+                            </div>
+                            <div className="font-bold text-lg">
+                              {item.contribution}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 text-sm text-foreground/60">
+                            <span>Сырое значение: {item.raw}</span>
+                            <span>→</span>
+                            <span>Нормализовано: {item.normalized}</span>
+                            <span>→</span>
+                            <span>Вес: {item.weight}</span>
+                          </div>
+                          <div className="w-full bg-border rounded-full h-3">
+                            <div
+                              className="bg-accent h-3 rounded-full transition-all"
+                              style={{ width: `${item.contribution}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                      <div className="mt-4 p-3 bg-primary/10 rounded-xl text-sm">
+                        <strong>Формула:</strong> min(100, round(log10(v+1) / log10(max+1) × 100)) × вес
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -143,7 +212,7 @@ function Editor() {
                   disabled={generateMutation.isPending}
                   className="w-full bg-secondary text-secondary-foreground px-6 py-4 rounded-3xl font-bold text-xl shadow-gartic-lg btn-bounce border-4 border-black/10"
                 >
-                  {generateMutation.isPending ? 'Запуск...' : 'Сгенерировать викторины'}
+                  {generateMutation.isPending ? 'Запуск...' : '✨ Сгенерировать викторины'}
                 </button>
               )}
 
@@ -155,7 +224,7 @@ function Editor() {
                     {job.stages?.map((stage: any, idx: number) => (
                       <div
                         key={stage.name}
-                        className="flex items-center gap-4 p-4 rounded-2xl bg-background/50"
+                        className="flex items-center gap-4 p-4 rounded-2xl bg-background/50 transition-all"
                       >
                         <div className="flex-shrink-0">
                           {stage.status === 'done' && (
@@ -176,7 +245,9 @@ function Editor() {
                             {idx + 1}. {stage.name}
                           </div>
                           {stage.error && (
-                            <div className="text-sm text-danger mt-1">{stage.error}</div>
+                            <div className="text-sm text-danger mt-1 font-semibold">
+                              ❌ {stage.error}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -184,24 +255,65 @@ function Editor() {
                   </div>
 
                   {job.status === 'done' && (
-                    <div className="mt-6 p-4 bg-success/20 text-success rounded-2xl font-bold text-center">
-                      ✅ Викторины успешно созданы!
+                    <div className="mt-6 p-4 bg-success/20 text-success rounded-2xl font-bold text-center flex items-center justify-center gap-2">
+                      <CheckCircle className="w-6 h-6" />
+                      Викторины успешно созданы!
                     </div>
                   )}
 
                   {job.status === 'failed' && (
                     <div className="mt-6 space-y-3">
-                      <div className="p-4 bg-danger/20 text-danger rounded-2xl font-bold text-center">
-                        ❌ Ошибка генерации
+                      <div className="p-4 bg-danger/20 text-danger rounded-2xl font-bold text-center flex items-center justify-center gap-2">
+                        <XCircle className="w-6 h-6" />
+                        Ошибка генерации
                       </div>
                       <button
-                        className="w-full bg-warning text-white px-6 py-3 rounded-2xl font-bold shadow-gartic btn-bounce"
-                        onClick={() => {/* retry logic */}}
+                        className="w-full bg-warning text-white px-6 py-3 rounded-2xl font-bold shadow-gartic btn-bounce flex items-center justify-center gap-2"
                       >
+                        <RotateCcw className="w-5 h-5" />
                         Повторить с этого этапа
                       </button>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Quizzes Section */}
+              {job?.status === 'done' && (
+                <div className="bg-card p-6 rounded-3xl shadow-gartic-lg border-4 border-black/5">
+                  <h3 className="text-2xl font-bold mb-6">Опросники (5)</h3>
+                  <div className="space-y-4">
+                    {['Выбор ответа', 'Угадай по картинке', 'Правда или ложь', 'Что относится к теме', 'Расставь по порядку'].map((title, idx) => (
+                      <div key={idx} className="p-5 bg-background/50 rounded-2xl border-2 border-border hover:border-primary transition-all">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-lg">
+                              {idx + 1}
+                            </div>
+                            <div>
+                              <h4 className="font-bold text-lg">{title}</h4>
+                              <div className="text-sm text-foreground/60">5 вопросов</div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="bg-warning/20 text-warning px-3 py-1 rounded-full text-sm font-bold">
+                              Черновик
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button className="flex-1 bg-primary/20 text-primary px-4 py-2 rounded-xl font-bold hover:bg-primary/30 transition-colors flex items-center justify-center gap-2">
+                            <Edit3 className="w-4 h-4" />
+                            Редактировать
+                          </button>
+                          <button className="flex-1 bg-accent/20 text-accent px-4 py-2 rounded-xl font-bold hover:bg-accent/30 transition-colors flex items-center justify-center gap-2">
+                            <Play className="w-4 h-4" />
+                            Пройти
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -211,21 +323,23 @@ function Editor() {
                   <h3 className="text-2xl font-bold mb-4">Источники и материалы</h3>
                   <div className="space-y-3">
                     {topic.sources.map((source: any) => (
-                      <div key={source.id} className="p-4 bg-background/50 rounded-2xl">
+                      <div key={source.id} className="p-4 bg-background/50 rounded-2xl hover:bg-background/70 transition-colors">
                         <div className="flex items-center gap-3 mb-2">
                           {source.type === 'wikipedia' && <FileText className="w-5 h-5 text-accent" />}
                           {source.type === 'tmdb' && <Image className="w-5 h-5 text-primary" />}
+                          {source.type === 'pageviews' && <TrendingUp className="w-5 h-5 text-secondary" />}
                           <a
                             href={source.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-bold text-primary hover:underline"
+                            className="font-bold text-primary hover:underline flex items-center gap-2"
                           >
                             {source.title}
+                            <ExternalLink className="w-4 h-4" />
                           </a>
                         </div>
                         <div className="text-sm text-foreground/60">
-                          {source.materials?.length || 0} материалов
+                          {source.materials?.length || 0} материалов • {source.type}
                         </div>
                       </div>
                     ))}
