@@ -21,7 +21,7 @@ model Topic {
   sources              Source[]
   facts                Fact[]
   quizzes              Quiz[]
-  generationJobs       GenerationJob[]
+  generationJobs       GenerationJob[] 
 
   @@index([kind])
   @@index([popularityScore])
