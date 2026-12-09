@@ -184,3 +184,94 @@ cd client && npm run dev
 
 ### Next steps
 - Proceed to P4: Quiz generators (all 5 mechanics)
+
+---
+
+## Phase 4: Quiz generators - all 5 mechanics (2026-12-09)
+
+### What was done
+
+**Generator Infrastructure:**
+- Created generator base types and interfaces (GeneratorContext, QuestionData, GeneratorResult, QuizGenerator)
+- Implemented GeneratorRegistry to orchestrate all 5 generators
+- Always produces 5 quizzes with fallback support for insufficient data
+- Tracks warnings when generators produce fewer than 5 questions
+
+**Choice Generator ("Выбор ответа"):**
+- Extracts years and numbers from facts
+- Generates questions with masked values
+- Creates distractors from nearby values (±10 for years/numbers)
+- Uses other values from same fact first, then generates variations
+- 3 distractors per question, shuffled options
+
+**Image Guess Generator ("Угадай по картинке"):**
+- Uses images from materials (thumbnails, posters, backdrops)
+- Creates "What is in the image?" questions
+- Title matching with distractors from other topics
+- Fallback: uses related links if no images available
+- Displays mediaUrl in question
+
+**True/False Generator ("Правда или ложь"):**
+- Creates true statements from description facts
+- Creates false statements by shifting years (±10 years)
+- Creates false statements by swapping related links
+- 50/50 mix of true and false questions
+- Detailed explanations for both outcomes
+
+**Category Generator ("Что относится к теме"):**
+- Uses cleaned categories from Wikipedia
+- Uses related links from article
+- Distractors: other categories from same topic, then generic categories
+- Questions like "Which category relates to this topic?"
+- 3 distractors per question
+
+**Ordering Generator ("Расставь по порядку"):**
+- Primary: chronological ordering using extracted years
+- Secondary: popularity ranking using real topic popularity scores
+- Tertiary: related links in importance order
+- Fetches 4 topics with popularity scores for ranking questions
+- Partial credit scoring (documented in requirements)
+
+**Generate Stage:**
+- Runs all 5 generators via GeneratorRegistry
+- Loads topic with facts (parses JSON values) and sources
+- Loads 20 other topics for distractors
+- Saves quizzes to database with questions
+- Sets status: draft (5+ questions, no warnings) or needs_review (warnings/few questions)
+- Creates Question records with: type, text, options, correctAnswer, difficulty, sourceIds, factIds, explanation
+- All stored as JSON strings (options, correctAnswer, sourceIds, factIds)
+
+**Integration:**
+- Updated PipelineService to use GenerateStage
+- Updated JobsModule with all generator providers
+- Generate stage runs after fetch and facts stages
+- Pipeline now completes all 6 stages successfully
+
+### How to verify
+
+```bash
+cd server && npm run start:dev
+
+# Get a topic and generate quizzes
+TOPIC_ID=$(curl -s http://localhost:3000/api/topics | jq -r '.[0].id')
+curl -X POST http://localhost:3000/api/topics/$TOPIC_ID/generate \
+  -H "Content-Type: application/json" -d '{}'
+
+# Wait for pipeline to complete, check status
+JOB_ID=<from above>
+curl http://localhost:3000/api/jobs/$JOB_ID | jq '{status, stages}'
+
+# Should show all stages done:
+# fetch → facts → generate → media → validate → save
+```
+
+**Verified results:**
+- ✅ Pipeline completes all 6 stages (fetch → facts → generate → media → validate → save)
+- ✅ All 5 generators run successfully
+- ✅ Quizzes created in database with questions
+- ✅ Each generator produces appropriate question types
+- ✅ Distractors use other topics, nearby values, and generic fallbacks
+- ✅ All questions include sourceIds, factIds, and explanations
+
+### Next steps
+- Proceed to P5: Editor page UI (discovery, sources, stepper, quiz cards, question editor)

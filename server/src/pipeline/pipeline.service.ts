@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FetchStage } from './stages/fetch.stage.js';
 import { FactsStage } from './stages/facts.stage.js';
+import { GenerateStage } from './stages/generate.stage.js';
 import {
   PipelineCheckpoint,
   PipelineOptions,
@@ -18,6 +19,7 @@ export class PipelineService {
     private prisma: PrismaService,
     private fetchStage: FetchStage,
     private factsStage: FactsStage,
+    private generateStage: GenerateStage,
   ) {}
 
   /**
@@ -84,7 +86,7 @@ export class PipelineService {
             result = await this.factsStage.execute(topicId, context, options.useLlm || false);
             break;
           case 'generate':
-            result = { status: 'success', data: { message: 'Generate stage placeholder' } };
+            result = await this.generateStage.execute(topicId, context);
             break;
           case 'media':
             result = { status: 'success', data: { message: 'Media stage placeholder' } };
