@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Topic {
+  id                   String    @id @default(cuid())
+  title                String
+  kind                 String    // wiki|movie|tv|custom
+  externalId           String?
+  popularityScore      Int
+  popularityBreakdown  String?   // JSON string
+  posterUrl            String?
+  createdAt            DateTime  @default(now())
+
+  sources              Source[]
+  facts                Fact[]
+  quizzes              Quiz[]
+  generationJobs       GenerationJob[]
+
+  @@index([kind])
+  @@index([popularityScore])
+}
+
+model Source {
+  id         String   @id @default(cuid())
+  topicId    String
+  type       String   // wikipedia|pageviews|tmdb|commons
+  url        String
+  title      String
+  fetchedAt  DateTime @default(now())
+
+  topic      Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  materials  Material[]
+
+  @@index([topicId])
+}
+
+model Material {
+  id        String  @id @default(cuid())
+  sourceId  String
+  kind      String  // text|image
+  text      String?
+  imageUrl  String?
+  license   String?
+  author    String?
+
+  source    Source  @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([sourceId])
+}
+
+model Fact {
+  id        String  @id @default(cuid())
+  topicId   String
+  key       String
+  value     String  // JSON string
+  sourceIds String  // JSON string
+  origin    String  // structured|llm
+
+  topic     Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId])
+}
+
+model Quiz {
+  id        String   @id @default(cuid())
+  topicId   String
+  mechanic  String   // choice|image_guess|true_false|ordering
+  title     String
+  status    String   // draft|needs_review|ready
+  updatedAt DateTime @updatedAt
+
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  Attempt[]
+  adaptationParams AdaptationParams[]
+
+  @@index([topicId])
+  @@index([status])
+}
+
+model Question {
+  id           String   @id @default(cuid())
+  quizId       String
+  type         String
+  text         String
+  mediaUrl     String?
+  mediaStatus  String   @default("none") // ok|failed|none
+  options      String   // JSON string
+  correctAnswer String  // JSON string
+  difficulty   Int      @default(2)
+  verified     Boolean  @default(false)
+  sourceIds    String   // JSON string
+  factIds      String   // JSON string
+  explanation  String?
+  editedAt     DateTime?
+  suggestion   String?  // JSON string
+
+  quiz         Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  stats        QuestionStats?
+  answers      AttemptAnswer[]
+
+  @@index([quizId])
+  @@index([verified])
+}
+
+model QuestionStats {
+  questionId String   @id
+  shown      Int      @default(0)
+  wrong      Int      @default(0)
+
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model GenerationJob {
+  id            String   @id @default(cuid())
+  topicId       String
+  status        String   // running|done|failed
+  currentStage  String?
+  stages        String   // JSON string
+  options       String   // JSON string
+  checkpoint    String?  // JSON string
+  warnings      String?  // JSON string
+  createdAt     DateTime @default(now())
+
+  topic         Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId])
+  @@index([status])
+}
+
+model Attempt {
+  id          String    @id @default(cuid())
+  quizId      String
+  playerId    String
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  score       Int       @default(0)
+  maxScore    Int       @default(0)
+
+  quiz        Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers     AttemptAnswer[]
+
+  @@index([quizId])
+  @@index([playerId])
+}
+
+model AttemptAnswer {
+  id              String   @id @default(cuid())
+  attemptId       String
+  questionId      String
+  given           String   // JSON string
+  correct         Boolean
+  points          Int
+  timeMs          Int
+  difficultyAtTime Int
+
+  attempt         Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question        Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@index([questionId])
+}
+
+model AdaptationParams {
+  id                String @id @default(cuid())
+  playerId          String
+  quizId            String
+  currentDifficulty Int    @default(2)
+  streak            Int    @default(0)
+  history           String // JSON string
+
+  quiz              Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, quizId])
+  @@index([playerId])
+  @@index([quizId])
+}
