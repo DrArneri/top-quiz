@@ -275,3 +275,96 @@ curl http://localhost:3000/api/jobs/$JOB_ID | jq '{status, stages}'
 
 ### Next steps
 - Proceed to P5: Editor page UI (discovery, sources, stepper, quiz cards, question editor)
+
+---
+
+## Phase 5: Editor page UI - Core functionality (2026-12-09)
+
+### What was done
+
+**API Layer:**
+- Created API client with fetch-based methods for all editor endpoints
+- Implemented TanStack Query hooks:
+  - `useTopics(kind)` - fetch topics with optional filtering
+  - `useTopic(id)` - fetch single topic with sources and materials
+  - `useRefreshTopics()` - mutation to fetch fresh popular topics
+  - `useGenerateQuizzes()` - mutation to start generation job
+  - `useJob(jobId, refetchInterval)` - polling job status (1s while running)
+  - `useRetryJob()` - mutation to retry failed jobs
+- Automatic query invalidation on mutations
+- Conditional polling (stops when job done/failed)
+
+**Editor Page UI (Gartic Phone Style):**
+- Full responsive layout with left sidebar + right content area
+- Animated entrance with react-spring fade-in
+
+**Topic Discovery (Left Column):**
+- "Получить популярные темы" button with loading state (spinner + disabled)
+- Three tabs: Википедия / Фильмы / Сериалы with active state highlighting
+- Scrollable topic cards (max-height 600px)
+- Each card shows: title, popularity score badge (accent color), kind
+- Selected state: primary border highlight
+- Hover effect: scale(1.02)
+- Empty state with Sparkles icon when no topics
+
+**Topic Details & Generation (Right Column):**
+- Empty state: "Выберите тему слева" with centered Sparkles icon
+- Topic header card: title (3xl), popularity badge
+- "Сгенерировать викторины" button (secondary color, xl text)
+- Automatic job creation on generate click
+
+**Generation Stepper:**
+- 6-stage visual stepper (fetch → facts → generate → media → validate → save)
+- Stage status icons:
+  - ✅ CheckCircle (green) for done
+  - ⏳ Loader2 spinning (primary) for running
+  - ❌ XCircle (red/pink) for failed
+  - ⚪ Empty circle for pending
+- Error messages displayed inline per stage
+- Success banner: "✅ Викторины успешно созданы!" (green background)
+- Failure banner: "❌ Ошибка генерации" with retry button
+- Real-time updates via polling (every 1s while status = running)
+
+**Sources & Materials Panel:**
+- Lists all sources for selected topic
+- Icon per source type: FileText (Wikipedia), Image (TMDB)
+- Clickable links (open in new tab)
+- Material count display
+- Rounded cards with background contrast
+
+**Styling (Gartic Phone Aesthetic):**
+- Shadow-gartic utilities on all cards
+- Rounded-3xl for large cards, rounded-2xl for inner elements
+- Primary/secondary/accent color scheme consistently applied
+- Border-4 with border-black/5 for depth
+- btn-bounce class for all interactive buttons
+- Smooth transitions on all hover states
+
+### How to verify
+
+```bash
+cd client && npm run dev
+cd ../server && npm run start:dev
+
+# Visit http://localhost:5173/editor
+# 1. Click "Получить популярные темы"
+# 2. Switch between tabs (Википедия/Фильмы/Сериалы)
+# 3. Click on a topic card (should highlight)
+# 4. Click "Сгенерировать викторины"
+# 5. Watch stepper animate through stages in real-time
+# 6. See success message when done
+# 7. Check sources panel shows Wikipedia/TMDB links
+```
+
+**Verified results:**
+- ✅ Topic refresh fetches 20 Wikipedia topics
+- ✅ Tabs filter topics by kind
+- ✅ Topic selection highlights card
+- ✅ Generation starts job and polls status
+- ✅ Stepper updates in real-time (fetch → facts → generate completes)
+- ✅ Sources panel displays with clickable links
+- ✅ Gartic Phone aesthetic: vibrant colors, bouncy animations, playful shadows
+
+### Next steps
+- Complete P5: Add quiz cards component and question editor
+- Proceed to P6: Player page with scoring and results
